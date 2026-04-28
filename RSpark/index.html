@@ -1,0 +1,839 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>RSpark Research Assistant</title>
+        <style>
+            :root {
+                --bg: #f3efe6;
+                --panel: rgba(255, 252, 247, 0.92);
+                --panel-strong: #fffaf2;
+                --ink: #1f2933;
+                --muted: #5d6b77;
+                --line: rgba(31, 41, 51, 0.1);
+                --accent: #bf5a2a;
+                --accent-deep: #8f3f1b;
+                --accent-soft: rgba(191, 90, 42, 0.12);
+                --success: #156f4a;
+                --danger: #a11d33;
+                --shadow: 0 24px 60px rgba(68, 49, 27, 0.12);
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                min-height: 100vh;
+                font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+                color: var(--ink);
+                background:
+                    radial-gradient(circle at top left, rgba(255, 183, 77, 0.34), transparent 28%),
+                    radial-gradient(circle at top right, rgba(191, 90, 42, 0.16), transparent 24%),
+                    linear-gradient(160deg, #f8f4eb 0%, #efe6da 46%, #e7ddd0 100%);
+            }
+
+            .shell {
+                width: min(1220px, calc(100% - 32px));
+                margin: 24px auto;
+                display: grid;
+                gap: 20px;
+            }
+
+            .hero {
+                background: linear-gradient(135deg, rgba(255, 250, 242, 0.94), rgba(253, 242, 225, 0.88));
+                border: 1px solid rgba(191, 90, 42, 0.14);
+                border-radius: 28px;
+                padding: 28px;
+                box-shadow: var(--shadow);
+                position: relative;
+                overflow: hidden;
+            }
+
+            .hero::after {
+                content: "";
+                position: absolute;
+                width: 260px;
+                height: 260px;
+                right: -80px;
+                top: -80px;
+                background: radial-gradient(circle, rgba(191, 90, 42, 0.24), transparent 64%);
+                pointer-events: none;
+            }
+
+            .hero-top {
+                display: flex;
+                justify-content: space-between;
+                gap: 16px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+
+            .eyebrow {
+                text-transform: uppercase;
+                letter-spacing: 0.14em;
+                font-size: 0.78rem;
+                color: var(--accent-deep);
+                margin-bottom: 10px;
+                font-weight: 700;
+            }
+
+            h1 {
+                margin: 0;
+                font-size: clamp(2rem, 4vw, 3.6rem);
+                line-height: 0.95;
+                max-width: 8ch;
+            }
+
+            .hero p {
+                margin: 14px 0 0;
+                max-width: 62ch;
+                color: var(--muted);
+                font-size: 1rem;
+            }
+
+            .status-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 16px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.7);
+                border: 1px solid rgba(31, 41, 51, 0.08);
+                backdrop-filter: blur(8px);
+                font-weight: 700;
+            }
+
+            .status-dot {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: #b28d7a;
+                box-shadow: 0 0 0 5px rgba(178, 141, 122, 0.12);
+            }
+
+            .status-ok .status-dot {
+                background: var(--success);
+                box-shadow: 0 0 0 5px rgba(21, 111, 74, 0.14);
+            }
+
+            .status-bad .status-dot {
+                background: var(--danger);
+                box-shadow: 0 0 0 5px rgba(161, 29, 51, 0.12);
+            }
+
+            .layout {
+                display: grid;
+                grid-template-columns: 360px minmax(0, 1fr);
+                gap: 20px;
+                min-height: 72vh;
+            }
+
+            .sidebar,
+            .workspace {
+                min-height: 0;
+            }
+
+            .stack {
+                display: grid;
+                gap: 16px;
+            }
+
+            .card {
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 24px;
+                box-shadow: var(--shadow);
+                overflow: hidden;
+            }
+
+            .card-header {
+                padding: 18px 20px 0;
+            }
+
+            .card-title {
+                margin: 0;
+                font-size: 1rem;
+                letter-spacing: 0.02em;
+            }
+
+            .card-copy {
+                margin: 8px 0 0;
+                color: var(--muted);
+                font-size: 0.93rem;
+            }
+
+            .card-body {
+                padding: 18px 20px 20px;
+            }
+
+            label {
+                display: block;
+                margin-bottom: 8px;
+                font-size: 0.92rem;
+                font-weight: 700;
+            }
+
+            input[type="file"],
+            input[type="text"],
+            textarea {
+                width: 100%;
+                border: 1px solid rgba(31, 41, 51, 0.12);
+                background: rgba(255, 255, 255, 0.82);
+                color: var(--ink);
+                border-radius: 16px;
+                padding: 14px 15px;
+                font: inherit;
+                outline: none;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+            }
+
+            input[type="file"]:focus,
+            input[type="text"]:focus,
+            textarea:focus {
+                border-color: rgba(191, 90, 42, 0.45);
+                box-shadow: 0 0 0 4px rgba(191, 90, 42, 0.12);
+                transform: translateY(-1px);
+            }
+
+            textarea {
+                resize: vertical;
+                min-height: 110px;
+            }
+
+            .button-row,
+            .settings-row {
+                display: grid;
+                gap: 14px;
+            }
+
+            button {
+                width: 100%;
+                border: 0;
+                border-radius: 16px;
+                padding: 14px 16px;
+                font: inherit;
+                font-weight: 800;
+                color: white;
+                background: linear-gradient(135deg, var(--accent), #d27735);
+                cursor: pointer;
+                transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+                box-shadow: 0 16px 30px rgba(191, 90, 42, 0.18);
+            }
+
+            button:hover:not(:disabled) {
+                transform: translateY(-1px);
+            }
+
+            button:disabled {
+                opacity: 0.7;
+                cursor: wait;
+            }
+
+            .button-dark {
+                background: linear-gradient(135deg, #334b5c, #19303f);
+                box-shadow: 0 16px 30px rgba(25, 48, 63, 0.18);
+            }
+
+            .meter {
+                display: grid;
+                gap: 8px;
+            }
+
+            .meter-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                color: var(--muted);
+                font-size: 0.9rem;
+            }
+
+            input[type="range"] {
+                width: 100%;
+                accent-color: var(--accent);
+            }
+
+            .status-log {
+                margin-top: 14px;
+                border-top: 1px solid var(--line);
+                padding-top: 12px;
+                display: grid;
+                gap: 8px;
+                max-height: 150px;
+                overflow: auto;
+            }
+
+            .status-entry {
+                font-size: 0.9rem;
+                color: var(--muted);
+            }
+
+            .status-entry.success {
+                color: var(--success);
+            }
+
+            .status-entry.error {
+                color: var(--danger);
+            }
+
+            .status-entry.info {
+                color: var(--accent-deep);
+            }
+
+            .workspace {
+                display: grid;
+                grid-template-rows: minmax(0, 1fr) auto;
+                gap: 16px;
+            }
+
+            .chat-panel {
+                display: grid;
+                grid-template-rows: auto minmax(0, 1fr);
+                min-height: 0;
+            }
+
+            .chat-head {
+                padding: 20px 22px 0;
+                display: flex;
+                justify-content: space-between;
+                gap: 14px;
+                align-items: flex-start;
+                flex-wrap: wrap;
+            }
+
+            .chat-title {
+                margin: 0;
+                font-size: 1.05rem;
+            }
+
+            .chat-copy {
+                margin: 6px 0 0;
+                color: var(--muted);
+                font-size: 0.92rem;
+            }
+
+            .chat-box {
+                padding: 18px 22px 22px;
+                overflow: auto;
+                display: grid;
+                align-content: start;
+                gap: 14px;
+            }
+
+            .message {
+                max-width: min(90%, 820px);
+                padding: 16px 18px;
+                border-radius: 22px;
+                animation: rise 0.22s ease;
+                white-space: pre-wrap;
+            }
+
+            .message.user {
+                justify-self: end;
+                background: linear-gradient(135deg, #25394b, #38556d);
+                color: #f9fbfd;
+                border-bottom-right-radius: 8px;
+            }
+
+            .message.bot {
+                justify-self: start;
+                background: var(--panel-strong);
+                border: 1px solid rgba(31, 41, 51, 0.08);
+                border-bottom-left-radius: 8px;
+            }
+
+            .message.error {
+                background: rgba(161, 29, 51, 0.08);
+                border: 1px solid rgba(161, 29, 51, 0.12);
+            }
+
+            .message p {
+                margin: 0;
+                line-height: 1.6;
+            }
+
+            .sources {
+                margin-top: 14px;
+                display: grid;
+                gap: 10px;
+            }
+
+            .source-card {
+                background: rgba(191, 90, 42, 0.05);
+                border: 1px solid rgba(191, 90, 42, 0.12);
+                border-radius: 16px;
+                padding: 12px 14px;
+            }
+
+            .source-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-bottom: 8px;
+                color: var(--accent-deep);
+                font-size: 0.82rem;
+                font-weight: 700;
+            }
+
+            .source-card a {
+                color: inherit;
+            }
+
+            .source-card p {
+                color: var(--muted);
+                font-size: 0.9rem;
+            }
+
+            .composer {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 160px;
+                gap: 12px;
+                padding: 0;
+            }
+
+            .composer button {
+                height: 100%;
+            }
+
+            .alert {
+                padding: 14px 16px;
+                border-radius: 16px;
+                background: rgba(255, 185, 70, 0.16);
+                border: 1px solid rgba(191, 90, 42, 0.14);
+                color: var(--accent-deep);
+                font-size: 0.92rem;
+                line-height: 1.5;
+            }
+
+            .hidden {
+                display: none;
+            }
+
+            @keyframes rise {
+                from {
+                    opacity: 0;
+                    transform: translateY(6px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            @media (max-width: 980px) {
+                .layout {
+                    grid-template-columns: 1fr;
+                }
+
+                .workspace {
+                    min-height: 60vh;
+                }
+            }
+
+            @media (max-width: 640px) {
+                .shell {
+                    width: min(100% - 18px, 100%);
+                    margin: 10px auto 18px;
+                }
+
+                .hero,
+                .card {
+                    border-radius: 22px;
+                }
+
+                .composer {
+                    grid-template-columns: 1fr;
+                }
+
+                .message {
+                    max-width: 100%;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="shell">
+            <section class="hero">
+                <div class="hero-top">
+                    <div>
+                        <div class="eyebrow">Research Workspace</div>
+                        <h1>RSpark</h1>
+                        <p>Upload papers, ingest PDF links, and ask grounded questions against your local document collection.</p>
+                    </div>
+                    <div id="apiStatus" class="status-pill">
+                        <span class="status-dot"></span>
+                        <span>Checking backend</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="layout">
+                <aside class="sidebar stack">
+                    <article class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Upload Local PDFs</h2>
+                            <p class="card-copy">Send one or more papers directly into the vector store.</p>
+                        </div>
+                        <div class="card-body">
+                            <form id="uploadForm" class="button-row">
+                                <div>
+                                    <label for="fileInput">Choose PDF files</label>
+                                    <input type="file" id="fileInput" accept=".pdf" multiple required>
+                                </div>
+                                <button type="submit" id="uploadBtn">Upload and ingest</button>
+                            </form>
+                            <div id="uploadStatus" class="status-log"></div>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Ingest From URLs</h2>
+                            <p class="card-copy">Paste one PDF URL per line and RSpark will fetch and index them.</p>
+                        </div>
+                        <div class="card-body">
+                            <form id="urlForm" class="button-row">
+                                <div>
+                                    <label for="urlInput">PDF URLs</label>
+                                    <textarea id="urlInput" placeholder="https://example.com/paper1.pdf&#10;https://example.com/paper2.pdf" required></textarea>
+                                </div>
+                                <button type="submit" id="urlBtn" class="button-dark">Download and ingest</button>
+                            </form>
+                            <div id="urlStatus" class="status-log"></div>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Generation Settings</h2>
+                            <p class="card-copy">Tune answer style before sending your next question.</p>
+                        </div>
+                        <div class="card-body settings-row">
+                            <div class="meter">
+                                <div class="meter-head">
+                                    <span>Temperature</span>
+                                    <strong id="tempValue">0.7</strong>
+                                </div>
+                                <input type="range" id="temperature" min="0" max="1" step="0.1" value="0.7">
+                            </div>
+                            <div class="meter">
+                                <div class="meter-head">
+                                    <span>Max tokens</span>
+                                    <strong id="tokenValue">512</strong>
+                                </div>
+                                <input type="range" id="maxTokens" min="128" max="2048" step="128" value="512">
+                            </div>
+                        </div>
+                    </article>
+                </aside>
+
+                <section class="workspace">
+                    <article class="card chat-panel">
+                        <div class="chat-head">
+                            <div>
+                                <h2 class="chat-title">Conversation</h2>
+                                <p class="chat-copy">Ask about the documents you ingest. Answers will include the matched sources.</p>
+                            </div>
+                        </div>
+                        <div id="backendAlert" class="alert hidden"></div>
+                        <div id="chatBox" class="chat-box">
+                            <div class="message bot">
+                                <p>Upload a PDF or ingest a few links, then ask a question to start exploring your document set.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <form id="queryForm" class="composer">
+                        <input type="text" id="queryInput" placeholder="Ask a question about your papers..." required>
+                        <button type="submit" id="queryBtn">Send question</button>
+                    </form>
+                </section>
+            </section>
+        </main>
+
+        <script>
+            const API_BASE_URL = window.location.protocol === "file:"
+                ? "http://127.0.0.1:8000/api"
+                : `${window.location.origin}/api`;
+
+            const apiStatus = document.getElementById("apiStatus");
+            const backendAlert = document.getElementById("backendAlert");
+            const chatBox = document.getElementById("chatBox");
+
+            document.getElementById("temperature").addEventListener("input", (event) => {
+                document.getElementById("tempValue").textContent = event.target.value;
+            });
+
+            document.getElementById("maxTokens").addEventListener("input", (event) => {
+                document.getElementById("tokenValue").textContent = event.target.value;
+            });
+
+            function setApiStatus(text, ok) {
+                apiStatus.className = `status-pill ${ok ? "status-ok" : "status-bad"}`;
+                apiStatus.querySelector("span:last-child").textContent = text;
+            }
+
+            function logStatus(elementId, message, type = "info") {
+                const container = document.getElementById(elementId);
+                const entry = document.createElement("div");
+                entry.className = `status-entry ${type}`;
+                entry.textContent = message;
+                container.appendChild(entry);
+                container.scrollTop = container.scrollHeight;
+            }
+
+            function appendTextMessage(text, sender = "bot", isError = false) {
+                const wrapper = document.createElement("div");
+                wrapper.className = `message ${sender}${isError ? " error" : ""}`;
+                const paragraph = document.createElement("p");
+                paragraph.textContent = text;
+                wrapper.appendChild(paragraph);
+                chatBox.appendChild(wrapper);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+
+            function appendAnswerMessage(answer, sources = []) {
+                const wrapper = document.createElement("div");
+                wrapper.className = "message bot";
+
+                const paragraph = document.createElement("p");
+                paragraph.textContent = answer;
+                wrapper.appendChild(paragraph);
+
+                if (sources.length > 0) {
+                    const sourceGrid = document.createElement("div");
+                    sourceGrid.className = "sources";
+
+                    sources.forEach((source) => {
+                        const sourceCard = document.createElement("div");
+                        sourceCard.className = "source-card";
+
+                        const meta = document.createElement("div");
+                        meta.className = "source-meta";
+
+                        const link = document.createElement("a");
+                        link.href = source.file_url || "#";
+                        link.target = "_blank";
+                        link.rel = "noreferrer";
+                        link.textContent = source.file || "Unknown file";
+
+                        const fileWrap = document.createElement("span");
+                        fileWrap.appendChild(link);
+                        meta.appendChild(fileWrap);
+
+                        const page = document.createElement("span");
+                        page.textContent = `Page ${source.page}`;
+                        meta.appendChild(page);
+
+                        const score = document.createElement("span");
+                        score.textContent = `Score ${Number(source.relevance_score).toFixed(3)}`;
+                        meta.appendChild(score);
+
+                        const excerpt = document.createElement("p");
+                        excerpt.textContent = source.excerpt;
+
+                        sourceCard.appendChild(meta);
+                        sourceCard.appendChild(excerpt);
+                        sourceGrid.appendChild(sourceCard);
+                    });
+
+                    wrapper.appendChild(sourceGrid);
+                }
+
+                chatBox.appendChild(wrapper);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+
+            async function parseResponse(response) {
+                let payload = null;
+                const contentType = response.headers.get("content-type") || "";
+                if (contentType.includes("application/json")) {
+                    payload = await response.json();
+                } else {
+                    payload = await response.text();
+                }
+
+                if (!response.ok) {
+                    const detail = typeof payload === "string"
+                        ? payload
+                        : payload?.detail || payload?.message || `Request failed with status ${response.status}`;
+                    throw new Error(detail);
+                }
+
+                return payload;
+            }
+
+            async function refreshHealth() {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/health`);
+                    const data = await parseResponse(response);
+                    const healthy = data.status === "ok";
+                    setApiStatus(healthy ? "Backend ready" : "Backend needs setup", healthy);
+
+                    if (data.startup_errors && data.startup_errors.length > 0) {
+                        backendAlert.classList.remove("hidden");
+                        backendAlert.textContent = `Backend setup warning: ${data.startup_errors.join(" | ")}`;
+                    } else {
+                        backendAlert.classList.add("hidden");
+                        backendAlert.textContent = "";
+                    }
+                } catch (error) {
+                    setApiStatus("Backend unavailable", false);
+                    backendAlert.classList.remove("hidden");
+                    backendAlert.textContent = `Could not reach the API at ${API_BASE_URL}. Start the FastAPI server and refresh this page.`;
+                }
+            }
+
+            function deriveFilenameFromUrl(url, index) {
+                try {
+                    const parsed = new URL(url);
+                    const candidate = parsed.pathname.split("/").pop() || `document_${index + 1}`;
+                    return candidate.toLowerCase().endsWith(".pdf") ? candidate : `${candidate}.pdf`;
+                } catch (_) {
+                    return `document_${index + 1}.pdf`;
+                }
+            }
+
+            document.getElementById("uploadForm").addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const files = document.getElementById("fileInput").files;
+                const button = document.getElementById("uploadBtn");
+                const statusBox = document.getElementById("uploadStatus");
+                statusBox.innerHTML = "";
+
+                if (files.length === 0) {
+                    logStatus("uploadStatus", "Choose at least one PDF first.", "error");
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = "Uploading...";
+
+                try {
+                    const formData = new FormData();
+                    Array.from(files).forEach((file) => {
+                        formData.append("files", file);
+                        logStatus("uploadStatus", `Queueing ${file.name}`, "info");
+                    });
+
+                    const response = await fetch(`${API_BASE_URL}/upload-many`, {
+                        method: "POST",
+                        body: formData
+                    });
+                    const data = await parseResponse(response);
+
+                    logStatus("uploadStatus", data.message, data.failed.length === 0 ? "success" : "info");
+
+                    data.success.forEach((item) => {
+                        logStatus("uploadStatus", `${item.filename} ingested successfully.`, "success");
+                    });
+
+                    data.failed.forEach((item) => {
+                        logStatus("uploadStatus", `${item.filename} failed: ${item.reason}`, "error");
+                    });
+
+                    document.getElementById("fileInput").value = "";
+                    appendTextMessage(`Processed ${data.success.length} uploaded PDF(s).`, "bot");
+                    await refreshHealth();
+                } catch (error) {
+                    logStatus("uploadStatus", error.message, "error");
+                } finally {
+                    button.disabled = false;
+                    button.textContent = "Upload and ingest";
+                }
+            });
+
+            document.getElementById("urlForm").addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const button = document.getElementById("urlBtn");
+                const rawValue = document.getElementById("urlInput").value;
+                const urls = rawValue.split("\n").map((value) => value.trim()).filter(Boolean);
+                const statusBox = document.getElementById("urlStatus");
+                statusBox.innerHTML = "";
+
+                if (urls.length === 0) {
+                    logStatus("urlStatus", "Paste at least one PDF URL first.", "error");
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = "Downloading...";
+
+                try {
+                    const payload = {
+                        pdfs: urls.map((url, index) => ({
+                            url,
+                            filename: deriveFilenameFromUrl(url, index)
+                        }))
+                    };
+
+                    const response = await fetch(`${API_BASE_URL}/download-and-ingest`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await parseResponse(response);
+                    logStatus("urlStatus", data.message, data.failed.length === 0 ? "success" : "info");
+
+                    data.success.forEach((item) => {
+                        logStatus("urlStatus", `${item.filename} ingested.`, "success");
+                    });
+
+                    data.failed.forEach((item) => {
+                        logStatus("urlStatus", `${item.filename} failed: ${item.reason}`, "error");
+                    });
+
+                    document.getElementById("urlInput").value = "";
+                    appendTextMessage(`Processed ${data.success.length} link(s).`, "bot");
+                    await refreshHealth();
+                } catch (error) {
+                    logStatus("urlStatus", error.message, "error");
+                } finally {
+                    button.disabled = false;
+                    button.textContent = "Download and ingest";
+                }
+            });
+
+            document.getElementById("queryForm").addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const queryInput = document.getElementById("queryInput");
+                const button = document.getElementById("queryBtn");
+                const query = queryInput.value.trim();
+
+                if (!query) {
+                    return;
+                }
+
+                appendTextMessage(query, "user");
+                queryInput.value = "";
+                button.disabled = true;
+                button.textContent = "Thinking...";
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/query`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            query,
+                            temperature: Number(document.getElementById("temperature").value),
+                            max_new_tokens: Number(document.getElementById("maxTokens").value)
+                        })
+                    });
+
+                    const data = await parseResponse(response);
+                    appendAnswerMessage(data.answer || "No answer returned.", data.sources || []);
+                } catch (error) {
+                    appendTextMessage(error.message, "bot", true);
+                } finally {
+                    button.disabled = false;
+                    button.textContent = "Send question";
+                }
+            });
+
+            refreshHealth();
+        </script>
+    </body>
+    </html>
